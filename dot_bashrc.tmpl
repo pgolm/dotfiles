@@ -38,3 +38,9 @@ fi
 if command -v rg &>/dev/null; then
   eval "$(rg --generate complete-bash)"
 fi
+
+if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init bash)"; fi
+{{ if stat (joinPath .chezmoi.homeDir ".kiri/bin") }}
+# Added by Kiri: its docker and kiri commands (kiri setup --uninstall removes this)
+case ":$PATH:" in *":$HOME/.kiri/bin:"*) ;; *) export PATH="$PATH:$HOME/.kiri/bin" ;; esac
+{{ end -}}

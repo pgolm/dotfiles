@@ -8,3 +8,10 @@ install.sh
 .config/skillshare/**
 .claude
 .claude/**
+
+.config/herdr
+.config/herdr/**
+.config/herdr-app
+.config/herdr-app/**
+
+.config/zed/settings.json

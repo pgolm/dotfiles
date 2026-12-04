@@ -16,7 +16,6 @@ packages:
       - "fzf"
       - "gh"
       - "graphviz"
-      - "herdr"
       - "hl"
       - "neovim"
       - "ripgrep"
@@ -41,9 +40,6 @@ packages:
     # Each entry: source repo + specific skill names to install
     # Use ["*"] to install all skills from a source
     skills:
-      - source: "herdrdev/herdr"
-        skills:
-          - "herdr"
       - source: "mattpocock/skills"
         skills:
           - "grilling"

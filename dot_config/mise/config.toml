@@ -10,13 +10,16 @@
 "npm:sql-formatter" = "latest"
 go = "1.25"
 node = "22"
-ruby = "3.4"
+ruby = "4.0.10"
 python = "3.12"
 uv = "latest"
 "npm:@devcontainers/cli" = "latest"
 bun = "latest"
 "pipx:dagster-dg-cli" = "latest"
 "pipx:poetry" = "latest"
+"npm:@metabase/cli" = "0.1.12"
+pnpm = "latest"
+"npm:@googleworkspace/cli" = "0.9.1"
 
 [settings]
 experimental = true

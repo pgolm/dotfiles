@@ -33,3 +33,9 @@ export BAT_THEME='GitHub'
 
 # Claude Code
 export DISABLE_AUTOUPDATER=1
+
+if command -v wt >/dev/null 2>&1; then eval "$(command wt config shell init zsh)"; fi
+{{ if stat (joinPath .chezmoi.homeDir ".kiri/bin") }}
+# Added by Kiri: its docker and kiri commands (kiri setup --uninstall removes this)
+case ":$PATH:" in *":$HOME/.kiri/bin:"*) ;; *) export PATH="$PATH:$HOME/.kiri/bin" ;; esac
+{{ end -}}
