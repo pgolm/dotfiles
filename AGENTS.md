@@ -53,5 +53,5 @@ Current scripts:
 - **Terminal**: Ghostty terminal, Zellij multiplexer
 - **Editors**: Zed, Neovim (NvChad-based config)
 - **CLI tools**: bat, eza, ripgrep, fd, try-rs
-- **AI**: Claude Code (settings, permissions, skills managed via chezmoi)
+- **AI**: Skillshare manages `~/.config/skillshare` and `~/.claude`. Chezmoi ignores both directories.
 - **SSH**: Templated config (`dot_ssh/config.tmpl`) with conditional work entries

@@ -2,3 +2,9 @@ README.md
 AGENTS.md
 CLAUDE.md
 install.sh
+
+# Owned by Skillshare
+.config/skillshare
+.config/skillshare/**
+.claude
+.claude/**
