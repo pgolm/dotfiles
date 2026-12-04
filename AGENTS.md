@@ -50,7 +50,7 @@ Current scripts:
 ### Managed Configurations
 - **Shell**: Fish shell with starship prompt, atuin history, zoxide navigation
 - **Development**: mise for runtime versions (Ruby, Node, Go, Python), git config
-- **Terminal**: Ghostty terminal, Zellij multiplexer
+- **Terminal**: Ghostty
 - **Editors**: Zed, Neovim (NvChad-based config)
 - **CLI tools**: bat, eza, ripgrep, fd, try-rs
 - **AI**: Skillshare manages `~/.config/skillshare` and `~/.claude`. Chezmoi ignores both directories.

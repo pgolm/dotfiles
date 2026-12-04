@@ -1,3 +1,4 @@
 .config/fish/conf.d/docker.fish
 .config/fish/conf.d/rg.fish
 .config/fish/conf.d/scw.fish
+.config/fish/conf.d/zellij.fish

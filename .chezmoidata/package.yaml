@@ -26,7 +26,6 @@ packages:
       - "try-rs"
       - "tuicr"
       - "worktrunk"
-      - "zellij"
       - "zoxide"
     casks:
       - "claude"
