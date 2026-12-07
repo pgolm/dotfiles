@@ -8,6 +8,6 @@ Include ~/.orbstack/ssh/config
 {{- if eq .chezmoi.os "darwin" }}
 Host *
   AddKeysToAgent yes
-  ForwardAgent yes
+  ForwardAgent no
   UseKeychain yes
 {{- end }}
