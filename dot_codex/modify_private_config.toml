@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Disable selected Codex skills and plugins while preserving local TOML."""
+
+import json
+from pathlib import Path
+import re
+import sys
+import tomllib
+
+DISABLED_SYSTEM_SKILLS = (
+    "create-statusline",
+    "imagegen",
+    "review-agent",
+    "skill-creator",
+    "skill-installer",
+)
+
+DISABLED_PLUGINS = (
+    "browser@openai-bundled",
+    "computer-use@openai-bundled",
+    "unified-computer-use@openai-bundled",
+    "pdf@openai-primary-runtime",
+    "spreadsheets@openai-primary-runtime",
+    "template-creator@openai-primary-runtime",
+    "codex-app-tools@openai-bundled",
+    "visualize@openai-bundled",
+    "documents@openai-primary-runtime",
+    "presentations@openai-primary-runtime",
+)
+
+
+def disable_plugin(text, plugin_id, settings):
+    if settings.get("enabled") is False:
+        return text
+
+    quoted_id = rf"""(?:"{re.escape(plugin_id)}"|'{re.escape(plugin_id)}')"""
+    header = re.search(
+        rf"(?m)^[ \t]*\[[ \t]*plugins[ \t]*\.[ \t]*{quoted_id}[ \t]*\][ \t]*(?:#[^\n]*)?(?:\n|$)",
+        text,
+    )
+    if header is None:
+        if settings:
+            sys.exit(f"Cannot safely edit the TOML table for {plugin_id}.")
+        separator = "" if not text or text.endswith("\n") else "\n"
+        return text + separator + f'\n[plugins.{json.dumps(plugin_id)}]\nenabled = false\n'
+
+    table_end = re.search(r"(?m)^[ \t]*\[", text[header.end():])
+    end = header.end() + table_end.start() if table_end else len(text)
+    body = text[header.end():end]
+
+    if "enabled" not in settings:
+        newline = "" if header.group().endswith("\n") else "\n"
+        return text[:header.end()] + newline + "enabled = false\n" + text[header.end():]
+
+    new_body, replacements = re.subn(
+        r"""(?m)^([ \t]*(?:enabled|"enabled"|'enabled')[ \t]*=[ \t]*)true(?=[ \t]*(?:#|$))""",
+        r"\g<1>false",
+        body,
+    )
+    if replacements != 1:
+        sys.exit(f"Cannot safely edit the enabled flag for {plugin_id}.")
+    return text[:header.end()] + new_body + text[end:]
+
+
+original = sys.stdin.buffer.read().decode()
+config = tomllib.loads(original)
+updated = original
+
+plugins = config.setdefault("plugins", {})
+for plugin_id in DISABLED_PLUGINS:
+    settings = plugins.setdefault(plugin_id, {})
+    updated = disable_plugin(updated, plugin_id, settings)
+    settings["enabled"] = False
+
+rules = config.get("skills", {}).get("config", [])
+system_dir = Path.home() / ".codex" / "skills" / ".system"
+for name in DISABLED_SYSTEM_SKILLS:
+    path = str(system_dir / name / "SKILL.md")
+    effective = next(
+        (rule for rule in reversed(rules) if rule.get("path") == path or rule.get("name") == name),
+        {},
+    )
+    if effective.get("enabled") is False:
+        continue
+    if not updated.endswith("\n"):
+        updated += "\n"
+    updated += f'\n[[skills.config]]\npath = {json.dumps(path, ensure_ascii=False)}\nenabled = false\n'
+    rules.append({"path": path, "enabled": False})
+
+config.setdefault("skills", {})["config"] = rules
+if tomllib.loads(updated) != config:
+    sys.exit("Updating the Codex settings would change unrelated TOML values.")
+sys.stdout.buffer.write(updated.encode())
