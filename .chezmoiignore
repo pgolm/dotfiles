@@ -6,8 +6,9 @@ install.sh
 # Owned by Skillshare
 .config/skillshare
 .config/skillshare/**
-.claude
-.claude/**
+# `.claude/**` would also match the directory and disable the exception.
+.claude/*
+!.claude/settings.json
 
 .config/herdr
 .config/herdr/**

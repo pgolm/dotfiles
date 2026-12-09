@@ -53,5 +53,5 @@ Current scripts:
 - **Terminal**: Ghostty
 - **Editors**: Zed, Neovim (NvChad-based config)
 - **CLI tools**: bat, eza, ripgrep, fd, try-rs
-- **AI**: Skillshare manages `~/.config/skillshare` and `~/.claude`. Chezmoi ignores both directories.
+- **AI**: Skillshare manages `~/.config/skillshare` and `~/.claude`. Chezmoi ignores both directories, with one exception: `private_dot_claude/modify_settings.json` pins single keys (such as `cleanupPeriodDays`) in `~/.claude/settings.json` and leaves the rest of the file to Claude Code.
 - **SSH**: Templated config (`dot_ssh/config.tmpl`) with conditional work entries

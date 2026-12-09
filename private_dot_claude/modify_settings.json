@@ -1,0 +1,4 @@
+#!/bin/sh
+# Claude Code rewrites settings.json itself, so pin single keys instead of
+# owning the file. -s makes jq fail on truncated JSON rather than replace it.
+jq -s '(.[0] // {}) | .cleanupPeriodDays = 90'
