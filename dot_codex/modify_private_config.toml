@@ -34,6 +34,7 @@
   "work-pets" (list "create-pet" "pets" "update-pet")
   "pages" (list "maintain-space" "manage-schedules" "organize-space" "write-page")
   "sites" (list "sites" "sites-remix")
+  "visualize" (list "visualize")
   "google-drive" (list "google-docs" "google-drive" "google-drive-comments" "google-sheets" "google-slides")
 -}}
   {{- range $names -}}
