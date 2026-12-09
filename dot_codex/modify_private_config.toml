@@ -74,8 +74,22 @@ for plugin_id in DISABLED_PLUGINS:
 
 rules = config.get("skills", {}).get("config", [])
 system_dir = Path.home() / ".codex" / "skills" / ".system"
-for name in DISABLED_SYSTEM_SKILLS:
-    path = str(system_dir / name / "SKILL.md")
+plugin_cache = Path.home() / ".codex" / "plugins" / "cache" / "openai-curated-remote"
+skill_files = [system_dir / name / "SKILL.md" for name in DISABLED_SYSTEM_SKILLS]
+for plugin, names in (
+    ("work-pets", ("create-pet", "pets", "update-pet")),
+    ("pages", ("maintain-space", "manage-schedules", "organize-space", "write-page")),
+    ("sites", ("sites", "sites-remix")),
+    (
+        "google-drive",
+        ("google-docs", "google-drive", "google-drive-comments", "google-sheets", "google-slides"),
+    ),
+):
+    for name in names:
+        skill_files.extend(sorted((plugin_cache / plugin).glob(f"*/skills/{name}/SKILL.md")))
+for skill_file in skill_files:
+    path = str(skill_file)
+    name = skill_file.parent.name
     effective = next(
         (rule for rule in reversed(rules) if rule.get("path") == path or rule.get("name") == name),
         {},
