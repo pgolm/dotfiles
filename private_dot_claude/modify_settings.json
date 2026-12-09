@@ -1,6 +1,12 @@
-#!/bin/sh
-# Claude Code rewrites settings.json itself, so pin single keys instead of
-# owning the file. -s makes jq fail on truncated JSON rather than replace it.
-# syncClaudeAiSkills: Skillshare is the only source of skills; do not pull
-# the ones enabled on claude.ai into ~/.claude/skills/synced.
-jq -s '(.[0] // {}) | .cleanupPeriodDays = 90 | .syncClaudeAiSkills = false'
+{{- /* chezmoi:modify-template */ -}}
+{{- /* Skillshare manages skills. Disable Claude's separate skill sync. */ -}}
+{{- $settings := dict -}}
+{{- if trim .chezmoi.stdin -}}
+  {{- $settings = fromJson .chezmoi.stdin -}}
+  {{- if or (eq $settings nil) (deepEqual $settings false) -}}
+    {{- $settings = dict -}}
+  {{- end -}}
+{{- end -}}
+{{- $_ := set $settings "cleanupPeriodDays" 90 -}}
+{{- $_ := set $settings "syncClaudeAiSkills" false -}}
+{{ toPrettyJson $settings }}

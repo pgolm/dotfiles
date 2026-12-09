@@ -1,107 +1,73 @@
-#!/usr/bin/env python3
-"""Disable selected Codex skills and plugins while preserving local TOML."""
+{{- /* chezmoi:modify-template */ -}}
+{{- $original := fromToml .chezmoi.stdin -}}
+{{- $config := deepCopy $original -}}
 
-import json
-from pathlib import Path
-import re
-import sys
-import tomllib
+{{- if not (hasKey $config "plugins") -}}
+  {{- $_ := set $config "plugins" (dict) -}}
+{{- end -}}
+{{- $plugins := get $config "plugins" -}}
+{{- range list
+  "browser@openai-bundled"
+  "computer-use@openai-bundled"
+  "unified-computer-use@openai-bundled"
+  "pdf@openai-primary-runtime"
+  "spreadsheets@openai-primary-runtime"
+  "template-creator@openai-primary-runtime"
+  "codex-app-tools@openai-bundled"
+  "visualize@openai-bundled"
+  "documents@openai-primary-runtime"
+  "presentations@openai-primary-runtime"
+-}}
+  {{- if not (hasKey $plugins .) -}}
+    {{- $_ := set $plugins . (dict) -}}
+  {{- end -}}
+  {{- $_ := set (get $plugins .) "enabled" false -}}
+{{- end -}}
 
-DISABLED_SYSTEM_SKILLS = (
-    "create-statusline",
-    "imagegen",
-    "review-agent",
-    "skill-creator",
-    "skill-installer",
-)
+{{- $codexDir := joinPath .chezmoi.homeDir ".codex" -}}
+{{- $skillFiles := list -}}
+{{- range list "create-statusline" "imagegen" "review-agent" "skill-creator" "skill-installer" -}}
+  {{- $skillFiles = append $skillFiles (joinPath $codexDir "skills" ".system" . "SKILL.md") -}}
+{{- end -}}
+{{- $pluginCache := joinPath $codexDir "plugins" "cache" "openai-curated-remote" -}}
+{{- range $plugin, $names := dict
+  "work-pets" (list "create-pet" "pets" "update-pet")
+  "pages" (list "maintain-space" "manage-schedules" "organize-space" "write-page")
+  "sites" (list "sites" "sites-remix")
+  "google-drive" (list "google-docs" "google-drive" "google-drive-comments" "google-sheets" "google-slides")
+-}}
+  {{- range $names -}}
+    {{- range glob (joinPath $pluginCache $plugin "*" "skills" . "SKILL.md") -}}
+      {{- $skillFiles = append $skillFiles . -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
 
-DISABLED_PLUGINS = (
-    "browser@openai-bundled",
-    "computer-use@openai-bundled",
-    "unified-computer-use@openai-bundled",
-    "pdf@openai-primary-runtime",
-    "spreadsheets@openai-primary-runtime",
-    "template-creator@openai-primary-runtime",
-    "codex-app-tools@openai-bundled",
-    "visualize@openai-bundled",
-    "documents@openai-primary-runtime",
-    "presentations@openai-primary-runtime",
-)
+{{- if not (hasKey $config "skills") -}}
+  {{- $_ := set $config "skills" (dict) -}}
+{{- end -}}
+{{- $skills := get $config "skills" -}}
+{{- $rules := dig "config" (list) $skills -}}
+{{- range $path := $skillFiles -}}
+  {{- $name := base (dir $path) -}}
+  {{- $effective := dict -}}
+  {{- range $rule := $rules -}}
+    {{- if or (deepEqual (get $rule "path") $path) (deepEqual (get $rule "name") $name) -}}
+      {{- $effective = $rule -}}
+    {{- end -}}
+  {{- end -}}
+  {{- if not (deepEqual (get $effective "enabled") false) -}}
+    {{- $rules = append $rules (dict "path" $path "enabled" false) -}}
+  {{- end -}}
+{{- end -}}
+{{- $_ := set $skills "config" $rules -}}
 
-
-def disable_plugin(text, plugin_id, settings):
-    if settings.get("enabled") is False:
-        return text
-
-    quoted_id = rf"""(?:"{re.escape(plugin_id)}"|'{re.escape(plugin_id)}')"""
-    header = re.search(
-        rf"(?m)^[ \t]*\[[ \t]*plugins[ \t]*\.[ \t]*{quoted_id}[ \t]*\][ \t]*(?:#[^\n]*)?(?:\n|$)",
-        text,
-    )
-    if header is None:
-        if settings:
-            sys.exit(f"Cannot safely edit the TOML table for {plugin_id}.")
-        separator = "" if not text or text.endswith("\n") else "\n"
-        return text + separator + f'\n[plugins.{json.dumps(plugin_id)}]\nenabled = false\n'
-
-    table_end = re.search(r"(?m)^[ \t]*\[", text[header.end():])
-    end = header.end() + table_end.start() if table_end else len(text)
-    body = text[header.end():end]
-
-    if "enabled" not in settings:
-        newline = "" if header.group().endswith("\n") else "\n"
-        return text[:header.end()] + newline + "enabled = false\n" + text[header.end():]
-
-    new_body, replacements = re.subn(
-        r"""(?m)^([ \t]*(?:enabled|"enabled"|'enabled')[ \t]*=[ \t]*)true(?=[ \t]*(?:#|$))""",
-        r"\g<1>false",
-        body,
-    )
-    if replacements != 1:
-        sys.exit(f"Cannot safely edit the enabled flag for {plugin_id}.")
-    return text[:header.end()] + new_body + text[end:]
-
-
-original = sys.stdin.buffer.read().decode()
-config = tomllib.loads(original)
-updated = original
-
-plugins = config.setdefault("plugins", {})
-for plugin_id in DISABLED_PLUGINS:
-    settings = plugins.setdefault(plugin_id, {})
-    updated = disable_plugin(updated, plugin_id, settings)
-    settings["enabled"] = False
-
-rules = config.get("skills", {}).get("config", [])
-system_dir = Path.home() / ".codex" / "skills" / ".system"
-plugin_cache = Path.home() / ".codex" / "plugins" / "cache" / "openai-curated-remote"
-skill_files = [system_dir / name / "SKILL.md" for name in DISABLED_SYSTEM_SKILLS]
-for plugin, names in (
-    ("work-pets", ("create-pet", "pets", "update-pet")),
-    ("pages", ("maintain-space", "manage-schedules", "organize-space", "write-page")),
-    ("sites", ("sites", "sites-remix")),
-    (
-        "google-drive",
-        ("google-docs", "google-drive", "google-drive-comments", "google-sheets", "google-slides"),
-    ),
-):
-    for name in names:
-        skill_files.extend(sorted((plugin_cache / plugin).glob(f"*/skills/{name}/SKILL.md")))
-for skill_file in skill_files:
-    path = str(skill_file)
-    name = skill_file.parent.name
-    effective = next(
-        (rule for rule in reversed(rules) if rule.get("path") == path or rule.get("name") == name),
-        {},
-    )
-    if effective.get("enabled") is False:
-        continue
-    if not updated.endswith("\n"):
-        updated += "\n"
-    updated += f'\n[[skills.config]]\npath = {json.dumps(path, ensure_ascii=False)}\nenabled = false\n'
-    rules.append({"path": path, "enabled": False})
-
-config.setdefault("skills", {})["config"] = rules
-if tomllib.loads(updated) != config:
-    sys.exit("Updating the Codex settings would change unrelated TOML values.")
-sys.stdout.buffer.write(updated.encode())
+{{- if deepEqual $config $original -}}
+  {{- .chezmoi.stdin -}}
+{{- else -}}
+  {{- $output := toToml $config -}}
+  {{- if ne (toJson $config) (toJson (fromToml $output)) -}}
+    {{- fail "Chezmoi could not serialize the Codex config without changing TOML values" -}}
+  {{- end -}}
+  {{- $output -}}
+{{- end -}}
