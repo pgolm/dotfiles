@@ -1,6 +1,7 @@
 {{- /* chezmoi:modify-template */ -}}
 {{- $original := fromToml .chezmoi.stdin -}}
 {{- $config := deepCopy $original -}}
+{{- $_ := set $config "approvals_reviewer" "auto_review" -}}
 
 {{- if not (hasKey $config "plugins") -}}
   {{- $_ := set $config "plugins" (dict) -}}
